@@ -14,6 +14,9 @@ export class Resource {
   @Prop({ required: true })
   category: string; // e.g. Study Guide, Clinical, Video, Past Questions
 
+  @Prop()
+  subject: string; // e.g. Haematology, Chemical Pathology, Medical Microbiology
+
   @Prop({ required: true })
   type: string; // e.g. PDF, MP4, DOCX
 

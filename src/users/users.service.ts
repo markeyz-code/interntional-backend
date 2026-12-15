@@ -33,7 +33,12 @@ export class UsersService {
   }
 
   async findByIdWithSubscription(id: string): Promise<UserDocument | null> {
-    return this.userModel.findById(id).populate('activeSubscription').select('-passwordHash').exec();
+    return this.userModel.findById(id)
+      .populate('activeSubscription')
+      .populate('universityId', 'name location')
+      .populate('programmeId', 'name')
+      .select('-passwordHash')
+      .exec();
   }
 
   async findBySetupToken(token: string): Promise<UserDocument | null> {
@@ -181,12 +186,15 @@ export class UsersService {
     return paginateQuery(this.userModel, query, params, ['email', 'firstName', 'lastName'], undefined, '-passwordHash');
   }
 
-  async findMentors(params: PaginationParams = {}): Promise<PaginatedResult<any>> {
-    const query = { 
+  async findMentors(params: PaginationParams = {}): Promise<any[]> {
+    return this.userModel.find({
       status: UserStatus.APPROVED,
-      role: UserRole.ALUMNI_MEMBER 
-    };
-    return paginateQuery(this.userModel, query, params, ['email', 'firstName', 'lastName'], undefined, '-passwordHash');
+      role: { $in: [UserRole.ALUMNI_MEMBER, UserRole.MENTOR] },
+    })
+      .select('-passwordHash')
+      .sort({ firstName: 1 })
+      .lean()
+      .exec();
   }
 
   async findByDepartment(department: string): Promise<any[]> {

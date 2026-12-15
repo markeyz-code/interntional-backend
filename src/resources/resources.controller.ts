@@ -35,12 +35,15 @@ export class ResourcesController {
 
   // GET /resources – list all resources (Interns & Alumni)
   @Get()
-  async findAll(@Query() queryParams: PaginationParams & { category?: string }) {
+  async findAll(@Query() queryParams: PaginationParams & { category?: string; subject?: string }) {
     const query: any = {};
     if (queryParams.category && queryParams.category !== 'All') {
       query.category = queryParams.category;
     }
-    return paginateQuery(this.resourceModel, query, queryParams, ['title', 'description', 'category', 'fileType']);
+    if (queryParams.subject && queryParams.subject !== 'All') {
+      query.subject = queryParams.subject;
+    }
+    return paginateQuery(this.resourceModel, query, queryParams, ['title', 'description', 'category', 'subject', 'fileType']);
   }
 
   // GET /resources/:id/signed-url – get the Cloudinary url (no longer presigned, just returns the secure_url)
@@ -105,7 +108,7 @@ export class ResourcesController {
 
   // PUT /resources/:id – update a resource
   @Put(':id')
-  async update(@Param('id') id: string, @Body() body: { title?: string; description?: string; category?: string; type?: string; fileUrl?: string }) {
+  async update(@Param('id') id: string, @Body() body: { title?: string; description?: string; category?: string; subject?: string; type?: string; fileUrl?: string }) {
     const updated = await this.resourceModel.findByIdAndUpdate(
       id,
       { $set: body },
@@ -117,7 +120,7 @@ export class ResourcesController {
 
   // PATCH /resources/:id – partial update a resource
   @Patch(':id')
-  async partialUpdate(@Param('id') id: string, @Body() body: { title?: string; description?: string; category?: string; type?: string; fileUrl?: string }) {
+  async partialUpdate(@Param('id') id: string, @Body() body: { title?: string; description?: string; category?: string; subject?: string; type?: string; fileUrl?: string }) {
     const updated = await this.resourceModel.findByIdAndUpdate(
       id,
       { $set: body },
