@@ -17,7 +17,7 @@ import type { Cache } from 'cache-manager';
 import { UsersService } from '../users/users.service';
 import { EmailService } from '../utils/email.service';
 import { UniverseService } from '../universe/universe.service';
-import { RegisterDto, LoginDto, SetupPasswordDto } from './auth.dto';
+import { RegisterDto, LoginDto, SetupPasswordDto, MentorRegisterDto } from './auth.dto';
 
 
 const OTP_TTL_MS = 10 * 60 * 1000;
@@ -268,6 +268,88 @@ export class AuthService {
     return {
       message: 'Registration successful. Account is pending approval.',
       authorization_url: undefined,
+    };
+  }
+
+  async registerMentor(mentorDto: MentorRegisterDto) {
+    const email = this.normalizeEmail(mentorDto.email);
+    this.assertValidEmail(email);
+
+    const existingUser = await this.usersService.findByEmail(email);
+    if (existingUser) {
+      throw new BadRequestException('User with this email already exists');
+    }
+
+    if (!mentorDto.firstName?.trim() || !mentorDto.lastName?.trim()) {
+      throw new BadRequestException('Please enter your first and last name.');
+    }
+    if (!mentorDto.areaOfInterest?.trim()) {
+      throw new BadRequestException('Please select an area of expertise.');
+    }
+    if (!mentorDto.password || mentorDto.password.length < 8) {
+      throw new BadRequestException('Password must be at least 8 characters.');
+    }
+
+    const allowedMentorDocumentTypes = [
+      'PROFESSIONAL_LICENSE',
+      'DEGREE_CERTIFICATE',
+      'EMPLOYMENT_LETTER',
+      'HOSPITAL_ID',
+      'STUDENT_ID',
+      'OTHER_PROFESSIONAL',
+    ];
+    const providedDocumentType = (mentorDto.verificationDocumentType || '').trim();
+    const verificationDocumentType =
+      providedDocumentType || 'OTHER_PROFESSIONAL';
+    if (providedDocumentType && !allowedMentorDocumentTypes.includes(providedDocumentType)) {
+      throw new BadRequestException('Please select a valid verification document type.');
+    }
+
+    const salt = await bcrypt.genSalt();
+    const passwordHash = await bcrypt.hash(mentorDto.password, salt);
+    const application = mentorDto.application === 'interntional' ? 'interntional' : 'universe';
+
+    const user = await this.usersService.create({
+      firstName: mentorDto.firstName.trim(),
+      lastName: mentorDto.lastName.trim(),
+      email,
+      passwordHash,
+      role: 'MENTOR' as any,
+      status: 'PENDING' as any,
+      department: 'GENERAL' as any,
+      verificationFileUrl: mentorDto.verificationFileUrl,
+      verificationDocumentType,
+      country: mentorDto.country,
+      phoneNumber: mentorDto.phoneNumber,
+      professionalBackground: mentorDto.professionalTitle,
+    });
+
+    try {
+      await this.usersService.createMentorProfile(user._id.toString(), {
+        name: `${mentorDto.firstName.trim()} ${mentorDto.lastName.trim()}`,
+        email,
+        bio: mentorDto.bio || '',
+        areaOfInterest: mentorDto.areaOfInterest.trim(),
+        title: mentorDto.professionalTitle || '',
+        organization: mentorDto.organization || '',
+        yearsExperience: Number(mentorDto.yearsExperience) || 0,
+        linkedin: mentorDto.linkedin || '',
+        phoneNumber: mentorDto.phoneNumber || '',
+        country: mentorDto.country || '',
+        application,
+        verificationFileUrl: mentorDto.verificationFileUrl,
+        verificationDocumentType,
+      });
+    } catch (error) {
+      await this.usersService.deleteUser(user._id.toString()).catch(() => {});
+      throw new ServiceUnavailableException('We could not save your mentor application. Please try again.');
+    }
+
+    const source = application === 'interntional' ? 'intern' : 'universe';
+    await this.emailService.sendMentorApplicationReceivedEmail(email, mentorDto.firstName.trim(), source as any);
+
+    return {
+      message: 'Mentor application received. Your profile is pending manual approval.',
     };
   }
 

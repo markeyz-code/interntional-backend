@@ -29,6 +29,12 @@ export class MentorshipController {
     return this.mentorshipService.findAll({ page: Number(page) || 1, limit: Number(limit) || 10 }, application);
   }
 
+  @Get('mentor-profile')
+  @UseGuards(AuthGuard('jwt'))
+  myMentorProfile(@Request() req) {
+    return this.mentorshipService.findMyMentorProfile(req.user.userId, req.user.email);
+  }
+
   @Get(':id')
   @UseGuards(AuthGuard('jwt'))
   findOne(@Param('id') id: string) {

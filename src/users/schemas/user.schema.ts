@@ -10,6 +10,7 @@ export enum UserRole {
   DEPARTMENT_HEAD = 'DEPARTMENT_HEAD',
   INTERN_MEMBER = 'INTERN_MEMBER',
   ALUMNI_MEMBER = 'ALUMNI_MEMBER',
+  MENTOR = 'MENTOR',
 }
 
 export enum UserStatus {

@@ -6,6 +6,7 @@ import { User, UserSchema } from './schemas/user.schema';
 import { Invitation, InvitationSchema } from './schemas/invitation.schema';
 import { CustomRole, CustomRoleSchema } from './schemas/custom-role.schema';
 import { UtilsModule } from '../utils/utils.module';
+import { Mentor, MentorSchema } from '../mentorship/schemas/mentor.schema';
 
 @Module({
   imports: [
@@ -13,6 +14,7 @@ import { UtilsModule } from '../utils/utils.module';
       { name: User.name, schema: UserSchema },
       { name: Invitation.name, schema: InvitationSchema },
       { name: CustomRole.name, schema: CustomRoleSchema },
+      { name: Mentor.name, schema: MentorSchema },
     ]),
     UtilsModule,
   ],

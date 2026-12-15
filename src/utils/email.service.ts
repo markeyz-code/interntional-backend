@@ -168,8 +168,61 @@ export class EmailService {
     }
   }
 
+  async sendMentorApplicationReceivedEmail(email: string, firstName: string, source: 'intern' | 'universe' = 'intern') {
+    const title = 'We have received your mentor application';
+    const bodyContent = `
+      <h2 style="color: #1f2937; margin-bottom: 20px;">Hello ${firstName},</h2>
+      <p style="margin-bottom: 15px;">Thank you for applying to become a MedLabConvo mentor.</p>
+      <p style="margin-bottom: 15px;">Our team reviews every mentor application manually. We will get back to you within 24-48 hours with an update.</p>
+      <p style="margin-bottom: 15px;">Mentor applications are reviewed for professional experience and credential authenticity. There is no subscription payment required to mentor.</p>
+    `;
+    const html = buildEmailTemplate(title, bodyContent, source);
+    try {
+      await this.deliver({ to: email, subject: title, html });
+      this.logger.log(`Mentor application received email sent to ${email}`);
+    } catch (error) {
+      this.logger.error(`Failed to send mentor application email to ${email}`, error);
+    }
+  }
+
+  async sendMentorApprovedEmail(
+    email: string,
+    firstName: string,
+    source: 'intern' | 'universe' = 'intern',
+    token?: string,
+  ) {
+    const primaryColor = '#27628B';
+    const baseUrl = source === 'universe' ? 'https://universe.medlabconvo.com' : 'https://interntional.medlabconvo.com';
+    const title = '🎉 Your mentor application is approved';
+    const action = token
+      ? `<p style="margin-bottom: 20px;">Set your password to access your mentor hub.</p>
+         <div style="text-align: center; margin-bottom: 30px;">
+           <a href="${baseUrl}/setup-password?token=${token}" style="background-color: ${primaryColor}; color: white; padding: 14px 28px; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 16px; display: inline-block;">Set Up My Password</a>
+         </div>
+         <p style="margin-top: 20px;">After setup, sign in to view your mentor profile and connect with mentees.</p>`
+      : `<p style="margin-bottom: 20px;">Your mentor profile is now live. Sign in to view your mentor hub and connect with mentees.</p>
+         <div style="text-align: center; margin-bottom: 30px;">
+           <a href="${baseUrl}/login?redirect=%2Fdashboard%2Fmentor" style="background-color: ${primaryColor}; color: white; padding: 14px 28px; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 16px; display: inline-block;">Open My Mentor Hub</a>
+         </div>`;
+    const bodyContent = `
+      <h2 style="color: #1f2937; margin-bottom: 20px;">Congratulations ${firstName}!</h2>
+      <p style="margin-bottom: 15px;">Your mentor application has been approved by our team.</p>
+      ${action}
+      <p style="margin-top: 30px;">Welcome to the MedLabConvo mentor community.</p>
+    `;
+    const html = buildEmailTemplate(title, bodyContent, source);
+    try {
+      await this.deliver({ to: email, subject: title, html });
+      this.logger.log(`Mentor approved email sent to ${email}`);
+      return true;
+    } catch (error) {
+      this.logger.error(`Failed to send mentor approval email to ${email}`, error);
+      return false;
+    }
+  }
+
   async sendAccountApprovedEmail(email: string, firstName: string, token?: string, source: 'intern' | 'universe' = 'intern') {
-    const primaryColor = '#27628C'; // Convo brand color
+    const primaryColor = '#27628B'; // Convo brand color
     const title = '🎉 Your verification is approved';
     
     let bodyContent = '';
@@ -243,7 +296,7 @@ export class EmailService {
   }
 
   async sendPasswordResetEmail(email: string, firstName: string, token: string, source: 'intern' | 'universe' = 'intern') {
-    const primaryColor = '#27628C';
+    const primaryColor = '#27628B';
     const title = 'Reset Your Password';
     
     const resetUrl = `${source === 'intern' ? 'https://interntional.medlabconvo.com' : 'https://universe.medlabconvo.com'}/reset-password?token=${token}`;
@@ -277,7 +330,7 @@ export class EmailService {
       <p style="margin-bottom: 15px;">We are thrilled to let you know that you have been successfully matched with a mentor!</p>
       <div style="background-color: #f3f4f6; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
         <p style="margin: 0 0 10px 0;"><strong>Mentor Name:</strong> ${mentorName}</p>
-        <p style="margin: 0;"><strong>Mentor Email:</strong> <a href="mailto:${mentorEmail}" style="color: #27628C;">${mentorEmail}</a></p>
+        <p style="margin: 0;"><strong>Mentor Email:</strong> <a href="mailto:${mentorEmail}" style="color: #27628B;">${mentorEmail}</a></p>
       </div>
       <p style="margin-bottom: 15px;">Please feel free to reach out to them via email to introduce yourself and kick off your mentorship journey.</p>
       <p style="margin-bottom: 15px;">We wish you the best of luck with your collaborations!</p>
@@ -298,7 +351,7 @@ export class EmailService {
       <p style="margin-bottom: 15px;">Thank you for your dedication to guiding the next generation. We have successfully matched you with a new mentee who is eager to learn from your expertise in <strong>${areaOfInterest}</strong>!</p>
       <div style="background-color: #f3f4f6; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
         <p style="margin: 0 0 10px 0;"><strong>Mentee Name:</strong> ${menteeName}</p>
-        <p style="margin: 0;"><strong>Mentee Email:</strong> <a href="mailto:${menteeEmail}" style="color: #27628C;">${menteeEmail}</a></p>
+        <p style="margin: 0;"><strong>Mentee Email:</strong> <a href="mailto:${menteeEmail}" style="color: #27628B;">${menteeEmail}</a></p>
       </div>
       <p style="margin-bottom: 15px;">Your mentee has been provided with your contact details as well. You can expect them to reach out soon, or feel free to send them a welcoming email.</p>
       <p style="margin-bottom: 15px;">Thank you for your invaluable contribution to the community!</p>
@@ -390,7 +443,7 @@ export class EmailService {
       <p style="margin-bottom: 15px;">You are currently enjoying the <strong>${currentPlan}</strong> plan.</p>
       <p style="margin-bottom: 15px;">Did you know you can unlock even more exclusive clinical guides, priority mentorship access, and advanced features by upgrading your subscription?</p>
       <div style="text-align: center; margin: 30px 0;">
-        <a href="${source === 'intern' ? 'https://interntional.com' : 'https://universe.com'}/dashboard/subscription" style="background-color: #27628C; color: white; padding: 12px 30px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block; box-shadow: 0 4px 6px rgba(39, 98, 140, 0.2);">Explore Premium Plans</a>
+        <a href="${source === 'intern' ? 'https://interntional.com' : 'https://universe.com'}/dashboard/subscription" style="background-color: #27628B; color: white; padding: 12px 30px; text-decoration: none; border-radius: 6px; font-weight: bold; display: inline-block; box-shadow: 0 4px 6px rgba(39, 98, 140, 0.2);">Explore Premium Plans</a>
       </div>
       <p style="margin-top: 20px;">Upgrade today and take your career to the next level!</p>
     `;
@@ -410,7 +463,7 @@ export class EmailService {
       <h2 style="color: #1f2937; margin-bottom: 20px;">Hello ${firstName},</h2>
       <p style="margin-bottom: 15px;">Someone (hopefully you) just attempted to sign in to the Admin Portal. Use the code below to complete your login.</p>
       <div style="text-align: center; margin: 30px 0;">
-        <span style="font-size: 36px; font-weight: 900; letter-spacing: 8px; color: #1f2937; background-color: #f0f9ff; border: 2px solid #27628C; padding: 14px 28px; border-radius: 10px; display: inline-block;">${otp}</span>
+        <span style="font-size: 36px; font-weight: 900; letter-spacing: 8px; color: #1f2937; background-color: #f0f9ff; border: 2px solid #27628B; padding: 14px 28px; border-radius: 10px; display: inline-block;">${otp}</span>
       </div>
       <p style="margin-top: 20px; color: #6b7280;">This code expires in <strong>10 minutes</strong>. Do not share it with anyone.</p>
       <p style="margin-top: 10px; color: #ef4444;">If you did not attempt to log in, please contact your system administrator immediately.</p>
@@ -430,7 +483,7 @@ export class EmailService {
 
   async sendLoginOtpEmail(email: string, firstName: string, otp: string, source: 'intern' | 'universe' = 'intern') {
     const brandName = source === 'universe' ? 'UniVerse' : 'InternTional';
-    const primaryColor = source === 'universe' ? '#27628C' : '#27628C';
+    const primaryColor = source === 'universe' ? '#27628B' : '#27628B';
     const title = `${brandName} Login Verification Code`;
     const bodyContent = `
       <h2 style="color: #1f2937; margin-bottom: 20px;">Hello ${firstName || 'Member'},</h2>
@@ -463,9 +516,9 @@ export class EmailService {
       <p style="margin-bottom: 15px;">We received a request to reset your Admin Portal password. If you didn't make this request, please ignore this email.</p>
       <p style="margin-bottom: 25px;">Click the button below to reset your password. This link expires in <strong>1 hour</strong>.</p>
       <div style="text-align: center; margin-bottom: 30px;">
-        <a href="${resetUrl}" style="background-color: #27628C; color: white; padding: 14px 32px; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 16px; display: inline-block;">Reset Admin Password</a>
+        <a href="${resetUrl}" style="background-color: #27628B; color: white; padding: 14px 32px; text-decoration: none; border-radius: 8px; font-weight: bold; font-size: 16px; display: inline-block;">Reset Admin Password</a>
       </div>
-      <p style="color: #6b7280; font-size: 13px;">Or copy this link: <br/><a href="${resetUrl}" style="color: #27628C;">${resetUrl}</a></p>
+      <p style="color: #6b7280; font-size: 13px;">Or copy this link: <br/><a href="${resetUrl}" style="color: #27628B;">${resetUrl}</a></p>
       <p style="margin-top: 20px; color: #ef4444; font-size: 13px;">⚠️ Never share this link with anyone.</p>
     `;
     const html = buildEmailTemplate(title, bodyContent, 'intern');

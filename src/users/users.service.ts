@@ -9,6 +9,7 @@ import { paginateQuery, PaginationParams, PaginatedResult } from '../utils/pagin
 import { EmailService } from '../utils/email.service';
 import { NotificationsService } from '../notifications/notifications.service';
 import * as crypto from 'crypto';
+import { Mentor } from '../mentorship/schemas/mentor.schema';
 
 @Injectable()
 export class UsersService {
@@ -18,6 +19,7 @@ export class UsersService {
     @InjectModel(User.name) private userModel: Model<UserDocument>,
     @InjectModel(Invitation.name) private invitationModel: Model<InvitationDocument>,
     @InjectModel(CustomRole.name) private customRoleModel: Model<CustomRoleDocument>,
+    @InjectModel(Mentor.name) private mentorModel: Model<any>,
     private emailService: EmailService,
     private notificationsService: NotificationsService,
   ) {}
@@ -136,6 +138,15 @@ export class UsersService {
     return newUser.save();
   }
 
+  async createMentorProfile(userId: string, data: any): Promise<any> {
+    return this.mentorModel.create({
+      ...data,
+      userId,
+      status: 'pending',
+      isActive: false,
+    });
+  }
+
   async deleteUser(id: string): Promise<void> {
     await this.userModel.findByIdAndDelete(id).exec();
   }
@@ -218,20 +229,43 @@ export class UsersService {
 
     let approvalEmailSent: boolean | undefined;
     if (user) {
-      const source = user.universityId ? 'universe' : 'intern';
-      approvalEmailSent = await this.emailService.sendAccountApprovedEmail(
-        user.email,
-        user.firstName,
-        setupToken,
-        source,
-      );
+      const isMentor = user.role === UserRole.MENTOR;
+      let mentor: any = null;
+      if (isMentor) {
+        mentor = await this.mentorModel.findOneAndUpdate(
+          { userId: user._id },
+          { $set: { isActive: true, status: 'approved' } },
+          { new: true },
+        ).exec();
+      }
+      const source = isMentor
+        ? (mentor?.application === 'interntional' ? 'intern' : 'universe')
+        : (user.universityId ? 'universe' : 'intern');
+
+      if (isMentor) {
+        approvalEmailSent = await this.emailService.sendMentorApprovedEmail(
+          user.email,
+          user.firstName,
+          source as any,
+          setupToken,
+        );
+      } else {
+        approvalEmailSent = await this.emailService.sendAccountApprovedEmail(
+          user.email,
+          user.firstName,
+          setupToken,
+          source as any,
+        );
+      }
+
       await this.notificationsService.create({
         userId: user._id.toString(),
-        title: 'Application Approved! 🎉',
-        message:
-          'Your verification has been approved. Sign in and choose a subscription plan to activate your access.',
+        title: isMentor ? 'Mentor Application Approved 🎉' : 'Application Approved! 🎉',
+        message: isMentor
+          ? 'Your mentor profile is approved and live. Sign in to view your mentor hub.'
+          : 'Your verification has been approved. Sign in and choose a subscription plan to activate your access.',
         type: 'APPROVAL',
-        link: '/dashboard/pricing',
+        link: isMentor ? '/dashboard/mentor' : '/dashboard/pricing',
       }).catch((err) => this.logger.error(`Notification error on approval: ${err.message}`));
     }
 
@@ -255,11 +289,22 @@ export class UsersService {
 
     let rejectionEmailSent: boolean | undefined;
     if (user) {
-      const source = user.universityId ? 'universe' : 'intern';
+      const isMentor = user.role === UserRole.MENTOR;
+      let mentor: any = null;
+      if (isMentor) {
+        mentor = await this.mentorModel.findOneAndUpdate(
+          { userId: user._id },
+          { $set: { isActive: false, status: 'rejected' } },
+          { new: true },
+        ).exec();
+      }
+      const source = isMentor
+        ? (mentor?.application === 'interntional' ? 'intern' : 'universe')
+        : (user.universityId ? 'universe' : 'intern');
       rejectionEmailSent = await this.emailService.sendAccountRejectedEmail(
         user.email,
         user.firstName,
-        source,
+        source as any,
         reason,
       );
       await this.notificationsService.create({

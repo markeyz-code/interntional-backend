@@ -1,7 +1,7 @@
 import { Controller, Post, Get, Body, UseGuards, Request } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
 import { AuthService } from './auth.service';
-import { RegisterDto, LoginDto, SetupPasswordDto, ForgotPasswordDto, ResetPasswordDto } from './auth.dto';
+import { RegisterDto, LoginDto, SetupPasswordDto, ForgotPasswordDto, ResetPasswordDto, MentorRegisterDto } from './auth.dto';
 
 @Controller('auth')
 export class AuthController {
@@ -10,6 +10,11 @@ export class AuthController {
   @Post('register')
   async register(@Body() registerDto: RegisterDto) {
     return this.authService.register(registerDto);
+  }
+
+  @Post('mentor-register')
+  async registerMentor(@Body() mentorDto: MentorRegisterDto) {
+    return this.authService.registerMentor(mentorDto);
   }
 
   @Post('login')

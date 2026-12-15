@@ -38,3 +38,21 @@ export class ResetPasswordDto {
   token: string;
   password: string;
 }
+
+export class MentorRegisterDto {
+  firstName: string;
+  lastName: string;
+  email: string;
+  password: string;
+  areaOfInterest: string;
+  professionalTitle?: string;
+  organization?: string;
+  yearsExperience?: string | number;
+  linkedin?: string;
+  bio?: string;
+  country?: string;
+  phoneNumber?: string;
+  verificationFileUrl: string;
+  verificationDocumentType?: string;
+  application?: 'universe' | 'interntional';
+}

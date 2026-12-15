@@ -1,7 +1,7 @@
 export const buildEmailTemplate = (title: string, bodyContent: string, source: 'intern' | 'universe', cancelLink?: string) => {
   const isUniverse = source === 'universe';
   const teamName = isUniverse ? 'UniVerse Team' : 'InternTional Team';
-  const primaryColor = '#27628C'; // Convo brand color
+  const primaryColor = '#27628B'; // Convo brand color
   const brandName = isUniverse ? 'UniVerse' : 'InternTional';
 
   return `
@@ -12,7 +12,7 @@ export const buildEmailTemplate = (title: string, bodyContent: string, source: '
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
       <title>${title}</title>
     </head>
-    <body style="margin: 0; padding: 0; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; background-color: #f4f7fa; color: #333333;">
+    <body style="margin: 0; padding: 0; font-family: 'Montserrat', 'Helvetica Neue', Arial, sans-serif; background-color: #f4f7fa; color: #333333;">
       <table width="100%" border="0" cellspacing="0" cellpadding="0" style="background-color: #f4f7fa; padding: 40px 0;">
         <tr>
           <td align="center">

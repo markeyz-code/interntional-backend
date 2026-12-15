@@ -86,6 +86,13 @@ export class MentorshipService {
     };
   }
 
+  async findMyMentorProfile(userId: string, email?: string) {
+    const query: any = {
+      $or: [{ userId: userId as any }, ...(email ? [{ email: String(email).toLowerCase() }] : [])],
+    };
+    return (this.mentorModel as any).findOne(query).exec();
+  }
+
   async findOne(id: string) {
     const request = await this.mentorshipModel.findById(id).populate('user').populate('matchedMentor').exec();
     if (!request) throw new NotFoundException('Mentorship request not found');
@@ -158,7 +165,11 @@ export class MentorshipService {
 
   // Mentor methods
   async createMentor(createMentorDto: any) {
-    const mentor = new this.mentorModel(createMentorDto);
+    const mentor = new this.mentorModel({
+      ...createMentorDto,
+      status: createMentorDto.status || 'approved',
+      isActive: createMentorDto.isActive !== false,
+    });
     return mentor.save();
   }
 
