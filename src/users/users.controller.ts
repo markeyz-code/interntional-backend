@@ -8,28 +8,32 @@ import { UserRole, Department } from './schemas/user.schema';
 import type { PaginationParams } from '../utils/pagination.util';
 
 @Controller('users')
-@UseGuards(AuthGuard('jwt'), RolesGuard)
+@UseGuards(RolesGuard)
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
   @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
+  @UseGuards(AuthGuard('jwt'))
   @Post('invitations')
   async createInvitation(@Body() dto: { email: string, role: string, adminPlatform: string, department?: string, permissions: string[] }) {
     return this.usersService.createAdminInvitation(dto);
   }
 
   @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
+  @UseGuards(AuthGuard('jwt'))
   @Get('invitations')
   async getInvitations() {
     return this.usersService.getAdminInvitations();
   }
 
+  @UseGuards(AuthGuard('jwt'))
   @Get('me/dashboard-stats')
   async getMyDashboardStats(@Request() req: any) {
     return this.usersService.getUserDashboardStats(req.user.userId);
   }
 
   @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
+  @UseGuards(AuthGuard('jwt'))
   @Post('roles')
   async createCustomRole(@Body() dto: { name: string, permissions: string[] }) {
     if (!dto.name) throw new BadRequestException('Role name is required');
@@ -37,6 +41,7 @@ export class UsersController {
   }
 
   @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
+  @UseGuards(AuthGuard('jwt'))
   @Get('roles')
   async getCustomRoles() {
     return this.usersService.getCustomRoles();
@@ -44,6 +49,7 @@ export class UsersController {
 
   // GET /users/pending – list pending users (for admin dashboard)
   @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.MODERATOR)
+  @UseGuards(AuthGuard('jwt'))
   @Get('pending')
   async getPending(@Query() query: PaginationParams) {
     return this.usersService.findPendingUsers(query);
@@ -51,6 +57,7 @@ export class UsersController {
 
   // GET /users/approved – list approved users
   @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.MODERATOR)
+  @UseGuards(AuthGuard('jwt'))
   @Get('approved')
   async getApproved(@Query() query: PaginationParams) {
     return this.usersService.findApprovedUsers(query);
@@ -58,6 +65,7 @@ export class UsersController {
 
   // GET /users/all – list all users (for roles management page)
   @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
+  @UseGuards(AuthGuard('jwt'))
   @Get('all')
   async getAll(@Query() query: PaginationParams) {
     return this.usersService.findAllUsers(query);
@@ -65,6 +73,7 @@ export class UsersController {
 
   // GET /users/stats – aggregate user stats for analytics
   @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
+  @UseGuards(AuthGuard('jwt'))
   @Get('stats')
   async getStats() {
     return this.usersService.getStats();
@@ -79,12 +88,14 @@ export class UsersController {
 
   // GET /users/department/:department – list by department
   @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.DEPARTMENT_HEAD)
+  @UseGuards(AuthGuard('jwt'))
   @Get('department/:department')
   async getByDepartment(@Param('department') department: string) {
     return this.usersService.findByDepartment(department);
   }
 
   // GET /users/:id – get single user
+  @UseGuards(AuthGuard('jwt'))
   @Get(':id')
   async getById(@Param('id') id: string) {
     return this.usersService.findByIdWithSubscription(id);
@@ -92,6 +103,7 @@ export class UsersController {
 
   // PATCH /users/:id/approve – approve a user and start their 24-month timer
   @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.MODERATOR)
+  @UseGuards(AuthGuard('jwt'))
   @Patch(':id/approve')
   async approve(@Param('id') id: string, @Request() req: any) {
     return this.usersService.approveUser(id, req.user?.email);
@@ -99,6 +111,7 @@ export class UsersController {
 
   // POST /users/:id/resend-approval – resend the approval email
   @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.MODERATOR)
+  @UseGuards(AuthGuard('jwt'))
   @Post(':id/resend-approval')
   async resendApproval(@Param('id') id: string, @Request() req: any) {
     return this.usersService.approveUser(id, req.user?.email);
@@ -106,6 +119,7 @@ export class UsersController {
 
   // PATCH /users/:id/reject – reject a user
   @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN, UserRole.MODERATOR)
+  @UseGuards(AuthGuard('jwt'))
   @Patch(':id/reject')
   async reject(
     @Param('id') id: string,
@@ -117,6 +131,7 @@ export class UsersController {
 
   // PATCH /users/:id/revoke – revoke access
   @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
+  @UseGuards(AuthGuard('jwt'))
   @Patch(':id/revoke')
   async revoke(@Param('id') id: string, @Request() req: any) {
     return this.usersService.rejectUser(
@@ -128,6 +143,7 @@ export class UsersController {
 
   // PATCH /users/:id/role – change a user's role
   @Roles(UserRole.SUPER_ADMIN)
+  @UseGuards(AuthGuard('jwt'))
   @Patch(':id/role')
   async updateRole(@Param('id') id: string, @Body('role') role: UserRole) {
     return this.usersService.updateRole(id, role);
@@ -135,6 +151,7 @@ export class UsersController {
 
   // PATCH /users/:id/department – assign a department
   @Roles(UserRole.SUPER_ADMIN, UserRole.ADMIN)
+  @UseGuards(AuthGuard('jwt'))
   @Patch(':id/department')
   async updateDepartment(@Param('id') id: string, @Body('department') department: Department) {
     return this.usersService.updateDepartment(id, department);
@@ -142,12 +159,14 @@ export class UsersController {
 
   // PATCH /users/:id/permissions – update permissions
   @Roles(UserRole.SUPER_ADMIN)
+  @UseGuards(AuthGuard('jwt'))
   @Patch(':id/permissions')
   async updatePermissions(@Param('id') id: string, @Body('permissions') permissions: string[]) {
     return this.usersService.updatePermissions(id, permissions);
   }
 
   // POST /users/me/cancel-subscription
+  @UseGuards(AuthGuard('jwt'))
   @Patch('me/cancel-subscription')
   async cancelSubscription(@Request() req: any) {
     return this.usersService.cancelSubscription(req.user.userId);
